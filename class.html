@@ -71,11 +71,48 @@ el("n").textContent = t[3];
 var plan = location.hash.slice(1);
 if (!/^[A-Za-z0-9_-]+$/.test(plan)) plan = "";
 
+// Short form used in QR codes (ClassPack.kt), rewritten as the lines of the normal form.
+function unpack(digits) {
+  var sizes = [0, 3, 5, 8, 10, 13, 15, 17], bytes = [], at = 0, i;
+  (digits.match(/\d{1,17}/g) || []).forEach(function (g) {
+    var n = sizes.indexOf(g.length), v = BigInt(g);
+    for (var k = n - 1; k >= 0; k--) bytes.push(Number((v >> BigInt(8 * k)) & BigInt(255)));
+  });
+  function next() { if (at >= bytes.length) throw new Error("short"); return bytes[at++]; }
+  function num() { var out = 0, scale = 1, b; do { b = next(); out += (b % 128) * scale; scale *= 128; } while (b > 127); return out; }
+  var base = next() * 32;
+  function str() {
+    var out = "", b;
+    while ((b = next()) !== 0) out += String.fromCharCode(b === 1 ? next() * 256 + next() : b < 128 ? b : base + b - 128);
+    return out.replace(/[\t\n]/g, " ");
+  }
+  function pad(v, base, n) { return ("000" + v.toString(base)).slice(-n); }
+  var periods = [], lines = [];
+  for (i = num(); i > 0; i--) periods.push([num(), num()]);
+  for (i = num(); i > 0; i--) {
+    var line = "C" + str() + "\t" + str() + "\t";
+    for (var k = num(); k > 0; k--) {
+      var c = num(), p = periods[Math.floor(c / 21)];
+      line += (c % 7 + 1) + pad(p[0], 36, 3) + pad(p[1], 36, 2) + Math.floor(c / 7) % 3;
+    }
+    lines.push(line);
+  }
+  for (i = num(); i > 0; i--) {
+    var title = str(), d = num(), m = num(), place = str();
+    lines.push("E" + title + "\t" + (2020 + Math.floor(d / 372)) + pad(Math.floor(d / 31) % 12 + 1, 10, 2) + pad(d % 31 + 1, 10, 2) + "\t" + (m ? m - 1 : "") + "\t" + place);
+  }
+  return lines.join("\n");
+}
+
 // Same format as ClassShare.kt. Shows what the link holds; if it can't be read, the page simply has no list.
 function rows(plan) {
-  if (plan[0] !== "1" || plan.length > 12000) return [];
-  var raw = atob(plan.slice(1).replace(/-/g, "+").replace(/_/g, "/"));
-  var text = new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(raw, function (c) { return c.charCodeAt(0); }));
+  if (!/^[12]/.test(plan) || plan.length > 12000) return [];
+  var text;
+  if (plan[0] === "2") text = unpack(plan.slice(1));
+  else {
+    var raw = atob(plan.slice(1).replace(/-/g, "+").replace(/_/g, "/"));
+    text = new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(raw, function (c) { return c.charCodeAt(0); }));
+  }
   // Day names and dates follow the page language; fixed UTC dates keep every time zone on the same day.
   var locale = lang === code ? full : "en";
   var day = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
