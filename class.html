@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#fcebe2">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Class timetable · Playful Study">
+<meta property="og:description" content="Add all your classes in one tap, no typing.">
+<meta property="og:image" content="https://playfuldolphines-boop.github.io/playfuldolphins/class-preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="icon" href="class-icon.png">
+<title>Class timetable · Playful Study</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, Roboto, sans-serif; margin: 0; background: #fcebe2; color: #4a2a20; }
+  main { max-width: 480px; margin: 0 auto; padding: 24px 20px 24px; }
+  header { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 1.05rem; }
+  header img { width: 52px; height: 52px; border-radius: 13px; }
+  h1 { font-size: 1.6rem; line-height: 1.25; margin: 20px 0 8px; }
+  p { line-height: 1.5; margin: 0; color: #6b473b; }
+  ul { list-style: none; margin: 20px 0 0; padding: 4px 16px; background: #fff; border-radius: 16px; }
+  li { padding: 12px 0; border-top: 1px solid #f3ddd2; }
+  li:first-child { border-top: 0; }
+  li b { display: block; overflow-wrap: anywhere; }
+  li span { display: block; margin-top: 2px; font-size: .93rem; line-height: 1.5; color: #6b473b; }
+  footer { position: sticky; bottom: 0; background: #fcebe2; }
+  footer div { max-width: 480px; margin: 0 auto; padding: 12px 20px 20px; text-align: center; }
+  a { display: block; padding: 17px; border-radius: 16px; background: #c62828; color: #fff; font-weight: 700; font-size: 1.1rem; text-decoration: none; }
+  small { display: block; margin-top: 8px; font-size: .85rem; color: #6b473b; }
+</style>
+</head>
+<body>
+<main>
+  <header><img src="class-icon.png" alt=""><span>Playful Study</span></header>
+  <h1 id="t"></h1>
+  <p id="d"></p>
+  <ul id="list" hidden></ul>
+</main>
+<footer><div><a id="go"></a><small id="n"></small></div></footer>
+<script>
+// The timetable is the part after "#". Browsers never send it to the web server.
+var T = {
+  en: ["Your class timetable is ready", "No need to type in every class. Playful Study keeps your timetable, exams and homework together and reminds you in time.", "Add timetable", "If you don't have the app yet, Google Play opens first."],
+  tr: ["Ders programın hazır", "Dersleri tek tek yazma, tek dokunuşla ekle. Playful Study ders programını, sınavlarını ve ödevlerini bir arada tutar, zamanı gelince hatırlatır.", "Ders programını ekle", "Uygulama yüklü değilse önce Google Play açılır."],
+  ar: ["جدول حصصك جاهز", "لا داعي لكتابة كل حصة. يجمع Playful Study جدولك وامتحاناتك وواجباتك في مكان واحد ويذكّرك في الوقت المناسب.", "إضافة الجدول", "إذا لم يكن التطبيق مثبتًا فسيفتح Google Play أولًا."],
+  fa: ["برنامهٔ کلاسی‌ات آماده است", "لازم نیست درس‌ها را یکی‌یکی بنویسی. Playful Study برنامه، امتحان‌ها و تکلیف‌هایت را یک‌جا نگه می‌دارد و به‌موقع یادآوری می‌کند.", "افزودن برنامه", "اگر اپ نصب نیست، اول Google Play باز می‌شود."],
+  hi: ["आपकी कक्षा की समय-सारणी तैयार है", "हर कक्षा टाइप करने की ज़रूरत नहीं। Playful Study समय-सारणी, परीक्षाएँ और होमवर्क एक जगह रखता है और समय पर याद दिलाता है।", "समय-सारणी जोड़ें", "ऐप नहीं है तो पहले Google Play खुलेगा।"],
+  es: ["Tu horario de clases está listo", "No hace falta escribir cada clase. Playful Study reúne tu horario, tus exámenes y tus tareas, y te avisa a tiempo.", "Añadir horario", "Si no tienes la app, primero se abrirá Google Play."],
+  fr: ["Ton emploi du temps est prêt", "Pas besoin de saisir chaque cours. Playful Study réunit ton emploi du temps, tes examens et tes devoirs, et te les rappelle à temps.", "Ajouter l'emploi du temps", "Si l'appli n'est pas installée, Google Play s'ouvre d'abord."],
+  pt: ["Seu horário de aulas está pronto", "Não precisa digitar cada aula. O Playful Study reúne horário, provas e tarefas e lembra você na hora certa.", "Adicionar horário", "Sem o app, o Google Play abre primeiro."],
+  ru: ["Расписание уроков готово", "Не нужно вводить каждый урок. Playful Study хранит расписание, экзамены и домашние задания вместе и вовремя напоминает о них.", "Добавить расписание", "Если приложения нет, сначала откроется Google Play."],
+  id: ["Jadwal kelasmu sudah siap", "Tidak perlu mengetik setiap pelajaran. Playful Study menyatukan jadwal, ujian, dan tugasmu, lalu mengingatkan tepat waktu.", "Tambahkan jadwal", "Jika belum ada aplikasinya, Google Play terbuka dulu."],
+  uz: ["Dars jadvaling tayyor", "Har bir darsni yozish shart emas. Playful Study jadval, imtihon va vazifalaringni bir joyda saqlaydi va vaqtida eslatadi.", "Jadvalni qo‘shish", "Ilova bo‘lmasa, avval Google Play ochiladi."]
+};
+var full = navigator.language || "en";
+var code = full.slice(0, 2).toLowerCase();
+var lang = T[code] ? code : "en";
+var t = T[lang];
+function el(id) { return document.getElementById(id); }
+document.documentElement.lang = lang;
+if (lang === "ar" || lang === "fa") document.documentElement.dir = "rtl";
+el("t").textContent = t[0];
+el("d").textContent = t[1];
+el("go").textContent = t[2];
+el("n").textContent = t[3];
+
+var plan = location.hash.slice(1);
+if (!/^[A-Za-z0-9_-]+$/.test(plan)) plan = "";
+
+// Same format as ClassShare.kt. Shows what the link holds; if it can't be read, the page simply has no list.
+function rows(plan) {
+  if (plan[0] !== "1" || plan.length > 12000) return [];
+  var raw = atob(plan.slice(1).replace(/-/g, "+").replace(/_/g, "/"));
+  var text = new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(raw, function (c) { return c.charCodeAt(0); }));
+  // Day names and dates follow the page language; fixed UTC dates keep every time zone on the same day.
+  var locale = lang === code ? full : "en";
+  var day = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
+  var date = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" });
+  function time(m) { return ("0" + Math.floor(m / 60)).slice(-2) + ":" + ("0" + m % 60).slice(-2); }
+  var out = [];
+  text.split("\n").slice(0, 80).forEach(function (line) {
+    var p = line.slice(1).split("\t");
+    if (line[0] === "C" && p.length === 3) {
+      var times = (p[2].match(/.{7}/g) || []).map(function (c) {
+        var start = parseInt(c.slice(1, 4), 36);
+        return { key: +c[0] * 1440 + start, text: day.format(Date.UTC(2024, 0, +c[0])) + " " + time(start) };
+      }).filter(function (x) { return x.key >= 1440; }).sort(function (a, b) { return a.key - b.key; });
+      if (times.length) out.push([p[0], times.map(function (x) { return x.text; }).filter(function (x, i, all) { return all.indexOf(x) === i; }).join(" · ")]);
+    } else if (line[0] === "E" && p.length === 4 && /^\d{8}$/.test(p[1])) {
+      out.push([p[0], date.format(Date.UTC(+p[1].slice(0, 4), +p[1].slice(4, 6) - 1, +p[1].slice(6))) + (p[2] ? " · " + time(+p[2]) : "")]);
+    }
+  });
+  return out;
+}
+try {
+  rows(plan).forEach(function (r) {
+    var li = document.createElement("li"), b = document.createElement("b"), span = document.createElement("span");
+    b.textContent = r[0]; b.dir = "auto";
+    span.textContent = r[1];
+    li.append(b, span);
+    el("list").append(li);
+    el("list").hidden = false;
+  });
+} catch (e) { /* the button still works */ }
+
+var id = "com.playfuldolphines.pomodoro";
+var store = "https://play.google.com/store/apps/details?id=" + id + "&referrer=" +
+  encodeURIComponent("utm_source=app_share&utm_campaign=class" + (plan ? "&plan=" + plan : ""));
+el("go").href = plan && /Android/i.test(navigator.userAgent)
+  ? "intent://class/" + plan + "#Intent;scheme=playfulstudy;package=" + id + ";S.browser_fallback_url=" + encodeURIComponent(store) + ";end"
+  : store;
+</script>
+</body>
+</html>
