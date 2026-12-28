@@ -9,7 +9,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Class timetable · Playful Study">
 <meta property="og:description" content="Add all your classes in one tap, no typing.">
-<meta property="og:image" content="https://playfuldolphines-boop.github.io/playfuldolphins/class-preview.png">
+<meta property="og:image" content="https://playfuldolphines-boop.github.io/playfuldolphins/preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <link rel="icon" href="class-icon.png">
@@ -42,7 +42,7 @@
 </main>
 <footer><div><a id="go"></a><small id="n"></small></div></footer>
 <script>
-// The timetable is the part after "#". Browsers never send it to the web server.
+// The part after "#" is the timetable itself or the key that opens it. Browsers never send it to the web server.
 var T = {
   en: ["Your class timetable is ready", "No need to type in every class. Playful Study keeps your timetable, exams and homework together and reminds you in time.", "Add timetable", "If you don't have the app yet, Google Play opens first."],
   tr: ["Ders programın hazır", "Dersleri tek tek yazma, tek dokunuşla ekle. Playful Study ders programını, sınavlarını ve ödevlerini bir arada tutar, zamanı gelince hatırlatır.", "Ders programını ekle", "Uygulama yüklü değilse önce Google Play açılır."],
@@ -170,8 +170,11 @@ function rows(plan) {
   });
   return out;
 }
+function show() {
 try {
-  rows(plan).forEach(function (r) {
+  var all = rows(plan);
+  // A few classes show that the link is the right one; the app has the rest.
+  all.slice(0, 3).concat(all.length > 3 ? [["+" + (all.length - 3), ""]] : []).forEach(function (r) {
     var li = document.createElement("li"), b = document.createElement("b"), span = document.createElement("span");
     b.textContent = r[0]; b.dir = "auto";
     span.textContent = r[1];
@@ -187,6 +190,29 @@ var store = "https://play.google.com/store/apps/details?id=" + id + "&referrer="
 el("go").href = plan && /Android/i.test(navigator.userAgent)
   ? "intent://class/" + plan + "#Intent;scheme=playfulstudy;package=" + id + ";S.browser_fallback_url=" + encodeURIComponent(store) + ";end"
   : store;
+}
+
+// Short link: "3" + key. The server only has the encrypted timetable, stored under a hash of the key (ClassUpload.android.kt).
+function bytes(text) {
+  return Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), function (c) { return c.charCodeAt(0); });
+}
+async function openShort(code) {
+  var raw = bytes(code.slice(1));
+  var hash = new Uint8Array(await crypto.subtle.digest("SHA-256", raw)).slice(0, 16);
+  var name = Array.from(hash, function (b) { return ("0" + b.toString(16)).slice(-2); }).join("");
+  var res = await fetch("https://firestore.googleapis.com/v1/projects/playful-pomodoro/databases/(default)/documents/classLinks/" + name);
+  if (res.status === 403 || res.status === 404) return ""; // expired or unknown
+  if (!res.ok) throw new Error(res.status);
+  var data = bytes((await res.json()).fields.d.stringValue);
+  var key = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: new Uint8Array(12) }, key, data));
+}
+if (/^3[A-Za-z0-9_-]{22}$/.test(plan)) {
+  // Until the timetable arrives, or if the connection fails, the button tries again instead of losing it.
+  el("go").href = location.href;
+  el("go").onclick = function (e) { e.preventDefault(); location.reload(); };
+  openShort(plan).then(function (p) { plan = /^[12][A-Za-z0-9_-]+$/.test(p) ? p : ""; el("go").onclick = null; show(); }, function () { el("go").textContent = "↻ " + t[2]; });
+} else show();
 </script>
 </body>
 </html>
